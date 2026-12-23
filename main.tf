@@ -10,14 +10,25 @@ terraform {
 # Region comes from your AWS CLI settings
 provider "aws" {}
 
-# Read-only check: who am I and where am I?
-data "aws_caller_identity" "current" {}
-data "aws_region" "current" {}
+# Target bucket. We will misconfigure it later to test remediation.
+resource "aws_s3_bucket" "target" {
+  bucket_prefix = "auto-remediation-target-"
 
-output "connected_region" {
-  value = data.aws_region.current.region
+  tags = {
+    Project = "cloud-auto-remediation"
+  }
 }
 
-output "connected_role" {
-  value = element(split("/", data.aws_caller_identity.current.arn), 1)
+# Secure baseline: block every form of public access
+resource "aws_s3_bucket_public_access_block" "target" {
+  bucket = aws_s3_bucket.target.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+output "bucket_name" {
+  value = aws_s3_bucket.target.bucket
 }
