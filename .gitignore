@@ -1,0 +1,12 @@
+# Terraform working files and state (state can contain secrets)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+crash.log
+
+# Credentials and keys
+.env
+*.pem
+*.key
