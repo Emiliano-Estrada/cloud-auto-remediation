@@ -1,43 +1,40 @@
 # Cloud Security Auto-Remediation (AWS)
 
-Detects an S3 bucket with public access protections turned off and fixes it
-with Python. Built with Terraform and boto3.
-
-**Status:** Detection and remediation work when run manually. Automatic
-triggering is next.
+Automatically detects an S3 bucket with public access protections turned off,
+fixes it, and sends an email alert. Built with Terraform, Python and AWS Lambda.
 
 ## Why this matters
 A public S3 bucket lets anyone on the internet access its contents without
 logging in. If it holds sensitive data, such as customer records or
 passwords, that is a data leak.
 
-## How it works
-1. Terraform creates a bucket with all public access blocked.
-2. I turn the protections off on purpose to simulate a mistake.
-3. `detect.py` flags the bucket.
-4. `remediate.py` turns the protections back on, then checks again.
-
-## Proof
+## Architecture
+```mermaid
+flowchart LR
+    E[EventBridge<br>every 5 minutes] --> L[Lambda<br>Python]
+    L -->|check and fix| S[S3 bucket]
+    L -->|only when it fixes something| N[SNS]
+    N --> M[Email alert]
 ```
-> python remediate.py
-FOUND  auto-remediation-target-...: disabled -> BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets
-FIXED  auto-remediation-target-...: all public access blocked
 
-> python detect.py
-PASS  auto-remediation-target-...: all public access blocked
-
-> terraform plan
-No changes. Your infrastructure matches the configuration.
+## Example result
+```
+FIXED auto-remediation-target-...: was disabled -> BlockPublicAcls,
+IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets
 ```
 
 ## Design decisions
-- **Temporary credentials** through `aws login`, so no access keys are stored.
-- **Limited scope:** the scripts only check and change buckets starting with
-  `auto-remediation-target-`, so they can't touch anything else by accident.
-- **Verify after fixing:** a fix isn't trusted until it's checked again.
-- **Why not just Terraform?** Terraform only sees resources it manages, and
-  only when someone runs it.
+- **Least privilege:** the function can change public access settings only on
+  buckets starting with `auto-remediation-target-`.
+- **Limited blast radius:** other buckets, including ones that are public on
+  purpose, are left alone.
+- **Verify after fixing:** settings are re-read to confirm the change.
+- **No stored access keys:** local work uses temporary `aws login` credentials.
 
 ## Limitations
-- Runs manually.
+- A mistake can stay exposed for up to about 5 minutes.
 - Checks bucket-level public access settings only.
+
+## What went wrong along the way
+- The first alert never arrived because the email subscription was still
+  pending confirmation.
