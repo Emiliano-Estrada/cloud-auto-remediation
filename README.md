@@ -13,7 +13,9 @@ passwords, that is a data leak.
 flowchart LR
     E[EventBridge<br>every 5 minutes] --> L[Lambda<br>Python]
     L -->|check and fix| S[S3 bucket]
-    L -->|only when it fixes something| N[SNS]
+    L -->|when it fixes something| N[SNS]
+    L -.->|metrics| C[CloudWatch alarms]
+    C -->|errors or not running| N
     N --> M[Email alert]
 ```
 
@@ -29,6 +31,7 @@ IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets
 - **Limited blast radius:** other buckets, including ones that are public on
   purpose, are left alone.
 - **Verify after fixing:** settings are re-read to confirm the change.
+- **Monitor the monitor:** alarms cover the function crashing or not running.
 - **No stored access keys:** local work uses temporary `aws login` credentials.
 
 ## Limitations
