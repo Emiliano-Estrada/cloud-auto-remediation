@@ -3,6 +3,9 @@
 Automatically detects an S3 bucket with public access protections turned off,
 fixes it, and sends an email alert. Built with Terraform, Python and AWS Lambda.
 
+This repo also includes a [hardened S3 ingestion layer](ingestion-layer/README.md),
+which focuses on preventing bad access up front.
+
 ## Why this matters
 A public S3 bucket lets anyone on the internet access its contents without
 logging in. If it holds sensitive data, such as customer records or
@@ -41,3 +44,11 @@ IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets
 ## What went wrong along the way
 - The first alert never arrived because the email subscription was still
   pending confirmation.
+
+## Secure ingestion layer
+A separate Terraform project with its own state, in
+[`ingestion-layer/`](ingestion-layer/README.md). It deploys an S3 bucket for
+untrusted inbound data with public access blocked, TLS required, explicit
+SSE-KMS on uploads, versioning and lifecycle rules.
+
+The auto-remediation function does not manage this bucket.
